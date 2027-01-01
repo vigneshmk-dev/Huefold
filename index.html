@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Huefold | Color palette generator</title>
+  <meta name="description" content="Design a five-color palette, preview it in a landscape and export your colors as CSS or your artwork as SVG.">
+  <style>
+    * { box-sizing: border-box }
+    :root {
+      --ink: #222229;
+      --paper: #faf9f6;
+      --line: #deddd8;
+      --muted: #66656b;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    body { margin: 0 }
+    .wrap { width: min(1160px, 90%); margin-inline: auto }
+    header { border-bottom: 1px solid var(--line) }
+    nav, .row, .actions, .brand, button, .hint {
+      display: flex;
+      align-items: center;
+    }
+    nav, .row { justify-content: space-between }
+    nav { min-height: 82px }
+    .brand { font-size: 26px; font-weight: 750; letter-spacing: -1.5px; gap: 10px }
+    .logo { width: 38px; height: 38px }
+    .actions { gap: 10px }
+    button {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      color: inherit;
+      border-radius: 10px;
+      gap: 9px;
+      justify-content: center;
+      padding: 0 17px;
+      height: 44px;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background .15s, transform .15s;
+    }
+    .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+    .outline { border-color: var(--line); background: white }
+    button:enabled:hover { background: #00000009 }
+    button:enabled:active { transform: scale(.97) }
+    :focus-visible { outline: 3px solid #4055ea; outline-offset: 3px }
+    button:disabled { opacity: .34; cursor: default }
+    .row { margin: clamp(28px, 4.8vh, 60px) 0 24px; gap: 16px }
+    h1 {
+      font: 500 clamp(46px, 5.2vw, 76px)/1.08 Georgia, serif;
+      letter-spacing: -.055em;
+      margin: 0;
+    }
+    .square { width: 44px; padding: 0 }
+    #shuffle { color: white; background: var(--ink); margin-left: 5px; padding: 0 19px; height: 48px }
+    #shuffle:enabled:hover { background: #41404c }
+    kbd { font: 500 11px "Segoe UI", system-ui, sans-serif; padding: 3px 7px; border: 1px solid #ffffff50; border-radius: 5px; margin-left: 6px }
+    #landscape { display: block; width: 100%; aspect-ratio: 4 / 1; border-radius: 18px }
+    #palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 16px 0 21px }
+    .swatch {
+      position: relative;
+      height: clamp(156px, 24vh, 270px);
+      border-radius: 16px;
+      box-shadow: inset 0 0 0 1px #00000009;
+      overflow: hidden;
+      --wash: #ffffff35;
+    }
+    .swatch button:enabled:hover, .lock[aria-pressed="true"] { background: var(--wash) }
+    .swatch button:focus-visible { outline: 2px solid currentColor; outline-offset: -5px }
+    .lock { position: absolute; right: 10px; top: 10px; border-radius: 50%; width: 40px; height: 40px; z-index: 1 }
+    .hex {
+      height: 100%;
+      width: 100%;
+      padding: 0 0 23px;
+      align-items: flex-end;
+      border-radius: inherit;
+      font: 600 clamp(16px, 1.6vw, 22px)/1.1 "Consolas", monospace;
+      letter-spacing: -.045em;
+    }
+    .hex .icon { width: 16px; height: 16px; margin-bottom: 3px; opacity: .75 }
+    .hint { color: var(--muted); gap: 8px; font-size: 14px; margin: 0 }
+    .hint .icon { width: 16px; flex-shrink: 0 }
+    main { padding-bottom: 48px }
+    #notice {
+      position: fixed;
+      z-index: 3;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 12px;
+      color: white;
+      background: var(--ink);
+      padding: 12px 20px;
+      font-size: 14px;
+      width: max-content;
+      max-width: 90%;
+      box-shadow: 0 6px 24px #0002;
+      pointer-events: none;
+    }
+    #notice:empty { display: none }
+    dialog { width: min(420px, 90%); color: var(--ink); border: none; border-radius: 15px; padding: 24px }
+    dialog::backdrop { background: #1d193655 }
+    textarea { width: 100%; margin-block: 14px; border: 1px solid var(--line); padding: 10px; border-radius: 6px }
+    @media (max-width: 760px) {
+      nav { min-height: 70px }
+      .brand { font-size: 22px; gap: 6px }
+      .logo { width: 30px; height: 30px }
+      nav button { padding: 0 10px; font-size: 13px; gap: 6px; height: 40px }
+      .actions { gap: 6px }
+      .row { margin: 24px 0 16px }
+      kbd, .hex .icon { display: none }
+      #palette { gap: 7px }
+      .swatch { border-radius: 12px }
+      #landscape { aspect-ratio: 3 / 1; border-radius: 14px }
+      .lock { top: 4px; right: 4px }
+    }
+    @media (max-width: 620px) {
+      .row { align-items: flex-start; flex-direction: column; gap: 14px }
+      .row .actions { width: 100% }
+      #shuffle { margin-left: auto; height: 44px }
+      #landscape { aspect-ratio: 2 / 1 }
+      #palette { grid-template-columns: 1fr; margin: 12px 0 15px }
+      .swatch { height: 60px }
+      .lock { right: 10px; top: 10px }
+      .hex { padding: 0 0 0 20px; align-items: center; justify-content: flex-start; font-size: 18px }
+      .hex .icon { display: block; margin-bottom: 0 }
+      .hint { font-size: 13px }
+    }
+    @media (max-width: 400px) {
+      nav button { font-size: 12px; padding: 0 7px }
+      nav .icon { display: none }
+      h1 { font-size: 40px }
+    }
+    @media (prefers-reduced-motion: reduce) { button { transition: none } }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h1"/></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+      <symbol id="undo" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v3"/></symbol>
+      <symbol id="mix" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.5 0 2.7-1.1 4-3m4-6c1.4-2 2.6-3 4-3h3m-3-3 3 3-3 3"/></symbol>
+      <symbol id="locked" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></symbol>
+      <symbol id="open" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M15 10V6a4 4 0 0 1 8 0"/></symbol>
+      <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.7v.1"/></symbol>
+    </defs>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="Export palette">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="4" y="4" width="14" height="32" rx="6" fill="#392b59"/>
+          <rect x="4" y="4" width="14" height="32" rx="6" fill="#e85f60" transform="rotate(32 11 29)"/>
+          <rect x="4" y="4" width="14" height="32" rx="6" fill="#ffab40" transform="rotate(64 11 29)"/>
+          <circle cx="11" cy="29" r="3.3" fill="#faf9f6"/>
+        </svg>
+        Huefold
+      </div>
+      <div class="actions">
+        <button id="css"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Copy CSS</button>
+        <button id="save" class="outline"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Save SVG</button>
+      </div>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="row">
+      <h1 id="name" aria-live="polite">Sunset Ridge</h1>
+      <div class="actions">
+        <button class="square outline" id="back" aria-label="Undo" title="Undo" disabled><svg class="icon" aria-hidden="true"><use href="#undo"/></svg></button>
+        <button class="square outline" id="next" aria-label="Redo" title="Redo" disabled><svg class="icon" aria-hidden="true" style="transform: scaleX(-1)"><use href="#undo"/></svg></button>
+        <button id="shuffle"><svg class="icon" aria-hidden="true"><use href="#mix"/></svg>Shuffle <kbd aria-hidden="true">Space</kbd></button>
+      </div>
+    </div>
+
+    <!-- The preview is also the exported vector artwork. Each layer uses a palette index. -->
+    <svg id="landscape" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300"
+         preserveAspectRatio="xMidYMid slice" role="img" aria-label="A sun above pine forests, mountain ridges and a winding river">
+      <defs>
+        <path id="fir" d="M0 0l-8 24 4-2-9 18 7-3-12 21 9-4-14 23 19-5-1 12h10L4 72l19 5L9 54l9 4L6 37l7 3-9-18 4 2Z"/>
+        <path id="bird" d="M0 0Q10-2 16 7Q21-4 35-6Q22 0 17 12Q10 4 0 0Z"/>
+      </defs>
+      <path data-color="3" d="M0 0H1200V300H0Z"/>
+      <g data-color="4">
+        <circle cx="741" cy="111" r="76"/>
+        <path d="M90 72h92q17-12 44-7 27-17 66 0h54l30 7ZM411 95h55q22-12 58-3h45l12 3ZM914 49l41-4h41q31-19 69-2h38l38 6Z" opacity=".65"/>
+        <path d="M619 120h238l-20 3H604Zm44 10h245l-19 3H645Z"/>
+      </g>
+      <g data-color="2">
+        <path d="M0 110 85 84l67 24 67-14 53 28 58-16 41 12 42-14 39 8 72-21 40 14 65 35 41-10 67 22 54-16 70-42 28 9 84-42 74 41 33-6 120 38v166H0Z"/>
+        <path d="M630 76h222l-12 3H653Zm72 11h80l29 3H682Z" opacity=".6"/>
+      </g>
+      <path data-color="1" d="M0 106 75 121 138 103 207 131 267 120 390 169 450 150 512 158 578 179 619 173 693 190 775 161 815 164 945 115 990 124 1097 74 1200 112V300H0Z"/>
+      <g data-color="0">
+        <use href="#bird" transform="translate(408 62) scale(.86)"/>
+        <use href="#bird" transform="translate(448 47) scale(.55)"/>
+        <use href="#bird" transform="translate(466 71) scale(.4)"/>
+      </g>
+      <path data-color="3" d="M440 191H950V300H340Z"/>
+      <path data-color="4" d="M690 195h90l-56 4 70 3-118 3 54 3-97 5 71 3-110 6 45-10-19-4 59-7-20-2Z"/>
+      <path data-color="1" d="M265 184C481 194 702 190 628 201S479 222 592 233 772 252 618 300H0V190ZM899 182Q831 196 753 200C636 206 585 215 728 226S915 261 841 300H1200V180Z"/>
+      <g data-color="0">
+        <g id="forest"></g>
+        <path d="M0 144C130 146 180 201 298 201S430 226 492 245Q590 270 495 300H0ZM1200 145Q1070 168 1010 195C924 229 821 205 794 219Q940 233 915 300H1200Z"/>
+      </g>
+    </svg>
+    <section id="palette" aria-label="Palette colors"></section>
+    <p class="hint"><svg class="icon" aria-hidden="true"><use href="#info"/></svg>Click a color to copy its HEX code. Lock a color to keep it when you shuffle.</p>
+  </main>
+  <div id="notice" role="status"></div>
+  <dialog id="manual">
+    <form method="dialog">
+      <label for="value">Select and copy the text below.</label>
+      <textarea id="value" readonly rows="7"></textarea>
+      <button class="outline">Done</button>
+    </form>
+  </dialog>
+
+  <script>
+    const byId = id => document.getElementById(id);
+    const art = byId('landscape');
+    const locks = new Set();
+    const palettes = [{
+      name: 'Sunset Ridge',
+      colors: ['#29233F', '#744879', '#E2656D', '#FFA16A', '#FFE69A']
+    }];
+    let position = 0;
+    let noticeTimer;
+
+    // Place a fixed forest along the two banks so only its color changes.
+    for (const [x, y, size] of [
+      [0, 161, 1.45], [38, 161, .86], [68, 171, 1.2], [95, 178, .76],
+      [130, 188, 1.61], [171, 197, 1.08], [201, 201, .69], [222, 205, .49],
+      [248, 210, .87], [269, 211, .63], [305, 213, .39], [320, 215, .62],
+      [345, 221, .43], [359, 220, .31], [395, 229, .3], [423, 235, .22],
+      [852, 226, .31], [872, 225, .48], [890, 224, .35], [924, 221, .64],
+      [946, 220, .5], [976, 211, .95], [1008, 207, .57], [1030, 198, 1.21],
+      [1062, 192, .84], [1097, 187, 1.54], [1139, 178, .84], [1160, 169, 1.15], [1190, 158, .72]
+    ]) {
+      const tree = document.createElementNS(art.namespaceURI, 'use');
+      tree.setAttribute('href', '#fir');
+      tree.setAttribute('transform', `translate(${x} ${y - 76 * size}) scale(${size})`);
+      byId('forest').append(tree);
+    }
+
+    function notify(message) {
+      clearTimeout(noticeTimer);
+      byId('notice').textContent = message;
+      noticeTimer = setTimeout(() => byId('notice').textContent = '', 1900);
+    }
+
+    async function copyText(text, message) {
+      try {
+        await navigator.clipboard.writeText(text);
+        notify(message);
+      } catch {
+        // Local files and some browser settings restrict clipboard access.
+        byId('value').value = text;
+        byId('manual').showModal();
+        byId('value').select();
+      }
+    }
+
+    // Convert HSL to a six-digit HEX code.
+    function toHex(hue, saturation, lightness) {
+      const spread = saturation * Math.min(lightness, 1 - lightness);
+      function channel(offset) {
+        const k = (offset + hue / 30) % 12;
+        const value = lightness - spread * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+        return Math.round(value * 255).toString(16).padStart(2, '0');
+      }
+      return ('#' + channel(0) + channel(8) + channel(4)).toUpperCase();
+    }
+
+    function useDarkText(hex) {
+      const [r, g, b] = hex.slice(1).match(/../g).map(pair => {
+        const v = parseInt(pair, 16) / 255;
+        return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * r + .7152 * g + .0722 * b > .179;
+    }
+
+    const swatches = palettes[0].colors.map((_, i) => {
+      const swatch = document.createElement('div');
+      swatch.className = 'swatch';
+      swatch.innerHTML = `
+        <button class="lock square"><svg class="icon" aria-hidden="true"><use href="#open"/></svg></button>
+        <button class="hex"><span></span><svg class="icon" aria-hidden="true"><use href="#copy"/></svg></button>`;
+      swatch.querySelector('.lock').onclick = () => {
+        if (locks.has(i)) locks.delete(i);
+        else locks.add(i);
+        render();
+        if (locks.size === 5) notify('Unlock a color to shuffle again');
+      };
+      swatch.querySelector('.hex').onclick = () => {
+        const color = palettes[position].colors[i];
+        copyText(color, color + ' copied');
+      };
+      byId('palette').append(swatch);
+      return swatch;
+    });
+
+    function render() {
+      const {name, colors} = palettes[position];
+      byId('name').textContent = name;
+      art.querySelectorAll('[data-color]').forEach(layer => {
+        layer.setAttribute('fill', colors[layer.dataset.color]);
+      });
+      swatches.forEach((swatch, i) => {
+        const color = colors[i];
+        const dark = useDarkText(color);
+        swatch.style.backgroundColor = color;
+        swatch.style.color = dark ? '#111' : '#fff';
+        swatch.style.setProperty('--wash', dark ? '#00000012' : '#ffffff22');
+        const lock = swatch.querySelector('.lock');
+        lock.setAttribute('aria-pressed', String(locks.has(i)));
+        lock.setAttribute('aria-label', 'Lock color ' + color);
+        lock.title = locks.has(i) ? 'Unlock color' : 'Lock color';
+        lock.querySelector('use').setAttribute('href', locks.has(i) ? '#locked' : '#open');
+        swatch.querySelector('span').textContent = color;
+        swatch.querySelector('.hex').setAttribute('aria-label', 'Copy ' + color);
+      });
+      byId('back').disabled = position === 0;
+      byId('next').disabled = position === palettes.length - 1;
+      byId('shuffle').disabled = locks.size === 5;
+    }
+
+    function shuffle() {
+      if (locks.size === 5) return notify('Unlock a color to shuffle again');
+      const current = palettes[position];
+      const tones = ['Ember', 'Honey', 'Citrus', 'Fern', 'Jade', 'Mint', 'Tidal', 'Azure', 'Indigo', 'Iris', 'Orchid', 'Rose'];
+      const places = ['Valley', 'Lake', 'Ridge', 'Glade', 'Peak', 'Haven', 'Falls', 'River'];
+      let name, colors;
+      do {
+        const hue = Math.random() * 360;
+        const arc = (Math.random() < .5 ? 1 : -1) * (30 + Math.random() * 110);
+        name = tones[Math.round(hue / 30) % 12] + ' ' + places[Math.floor(Math.random() * places.length)];
+        // Dark foreground and bright sky keep the landscape readable.
+        colors = [.17, .36, .56, .72, .87].map((lightness, i) => {
+          if (locks.has(i)) return current.colors[i];
+          const angle = (360 + hue + (i - 3) * arc / 4) % 360;
+          return toHex(angle, .36 + i * .1 + Math.random() * .2, lightness);
+        });
+      } while (name === current.name || colors.some((color, i) => !locks.has(i) && color === current.colors[i]));
+      palettes.splice(position + 1);
+      palettes.push({name, colors});
+      if (palettes.length > 100) palettes.shift();
+      position = palettes.length - 1;
+      render();
+    }
+
+    byId('shuffle').onclick = shuffle;
+    byId('back').onclick = () => { position--; render(); };
+    byId('next').onclick = () => { position++; render(); };
+    document.addEventListener('keydown', event => {
+      if (event.code !== 'Space' || event.altKey || event.metaKey || event.ctrlKey ||
+          byId('manual').open || event.target.closest('button, textarea, input')) return;
+      event.preventDefault();
+      if (!event.repeat) shuffle();
+    });
+    byId('css').onclick = () => {
+      const declarations = palettes[position].colors.map((color, i) => `  --color-${i + 1}: ${color};`);
+      copyText([':root {', ...declarations, '}'].join('\n'), 'CSS variables copied');
+    };
+    byId('save').onclick = () => {
+      const svg = art.cloneNode(true);
+      svg.setAttribute('width', '1200');
+      svg.setAttribute('height', '300');
+      const file = new Blob([new XMLSerializer().serializeToString(svg)], {type: 'image/svg+xml'});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = palettes[position].name.toLowerCase().replaceAll(' ', '-') + '.svg';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    };
+    render();
+  </script>
+</body>
+</html>
