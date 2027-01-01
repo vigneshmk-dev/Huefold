@@ -2,6 +2,8 @@
 
 Build a five-color palette and see it change the light over a mountain lake. Each swatch controls a different part of the illustration, from the forest in the foreground to the sun and its reflection.
 
+<img width="1128" height="772" alt="image" src="https://github.com/user-attachments/assets/0cb9546e-6b6c-4b64-a441-269a1c877769" />
+
 ## Run locally
 
 Download `index.html` and open it in a modern browser. The page runs offline with no dependencies or build step.
